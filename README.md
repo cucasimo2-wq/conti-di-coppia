@@ -4,7 +4,7 @@ Web app per segnare le spese di coppia e sapere chi deve quanto a chi.
 Si installa sul telefono come un'app (icona nella schermata Home) e funziona senza claude.ai:
 il sito è ospitato gratis da GitHub Pages e i dati stanno in un database Supabase gratuito.
 
-- **Generale**: Spesa e supermercato, Casa e bollette, Ristoranti e uscite, Trasporti, Svago e abbonamenti, Salute, Regali, Altro
+- **Generale**: Ristoranti, Svago, Trasporti, Regali, Altro
 - **Viaggi** (raggruppati per viaggio, es. "Parigi 2026"): Cibo, Trasporti, Alloggio, Altro
 - Divisione a metà, tutta a carico dell'altro, o su misura. Rimborsi con il bottone "Salda".
 
