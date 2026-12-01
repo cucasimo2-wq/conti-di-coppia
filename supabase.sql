@@ -8,6 +8,9 @@ alter table spese  enable row level security;
 alter table viaggi enable row level security;
 alter table config enable row level security;
 
+-- Accesso via API solo per utenti con login (niente accesso anonimo).
+grant select, insert, update, delete on spese, viaggi, config to authenticated;
+
 -- Solo chi ha fatto login (voi due) può leggere e scrivere.
 create policy "coppia" on spese  for all to authenticated using (true) with check (true);
 create policy "coppia" on viaggi for all to authenticated using (true) with check (true);
