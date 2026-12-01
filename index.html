@@ -98,11 +98,19 @@ input.big{font-size:32px;font-weight:900;padding:10px 14px}
 .login p{color:var(--mute);margin:0 0 18px}
 .login input{margin-bottom:10px}
 .login .btn{width:100%}
+.whoBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.whoBtns button{border:0;border-radius:24px;padding:18px 10px;background:var(--card);color:var(--ink);font:900 18px Nunito,sans-serif;cursor:pointer;display:grid;justify-items:center;gap:10px}
+.whoBtns button .blob{width:64px;height:64px}
+.whoBtns button:hover{outline:2px solid var(--b)}
 </style>
 </head><body>
 
+<div class="login" id="whoBox" hidden><div style="width:100%;max-width:360px">
+  <h2>Chi sei?</h2><p>Me lo ricordo su questo dispositivo. Puoi cambiare da "Nomi".</p>
+  <div class="whoBtns"><button data-me="a"><span class="blob a" id="whoA">S</span><span id="whoNameA">Simone</span></button><button data-me="b"><span class="blob b" id="whoB">C</span><span id="whoNameB">Chiara</span></button></div>
+</div></div>
 <div class="login" id="login" hidden><form id="loginForm">
-  <div class="pair even"><div class="who"><div class="blob a">&nbsp;</div></div><div class="arrow"></div><div class="who"><div class="blob b">&nbsp;</div></div></div><h2>I nostri conti</h2><p>Entra con la tua email e password.</p>
+  <div class="pair even"><div class="who"><div class="blob a">&nbsp;</div></div><div class="arrow"></div><div class="who"><div class="blob b">&nbsp;</div></div></div><h2>I nostri conti</h2><p>Entra con l'account di coppia (email e password).</p>
   <input id="lEmail" type="email" autocomplete="username" placeholder="Email" required>
   <input id="lPass" type="password" autocomplete="current-password" placeholder="Password" required>
   <button class="btn" type="submit" id="lBtn">Entra</button>
@@ -145,6 +153,8 @@ const fmtDate=d=>new Date(d+"T12:00").toLocaleDateString("it-IT",{day:"numeric",
 const monthName=k=>{const s=new Date(k+"-15T12:00").toLocaleDateString("it-IT",{month:"long",year:"numeric"});return s[0].toUpperCase()+s.slice(1)};
 
 let names={a:"Simone",b:"Chiara"};
+let me=null;try{me=localStorage.getItem("cdc_me")}catch(e){}
+if(me!=="a"&&me!=="b")me=null;
 let spese=[],viaggi=[];
 let tab="spese",filter="tutte",tripFocus=null;
 const nm=p=>names[p]||(p==="a"?"Persona A":"Persona B");
@@ -181,8 +191,15 @@ function sbStore(sb){
   }
 }
 let sb=null;
+function askWho(){
+  $("whoNameA").textContent=nm("a");$("whoNameB").textContent=nm("b");
+  $("whoA").textContent=nm("a").slice(0,1).toUpperCase();$("whoB").textContent=nm("b").slice(0,1).toUpperCase();
+  $("whoBox").hidden=false;
+}
+$("whoBox").addEventListener("click",e=>{const b=e.target.closest("[data-me]");if(!b)return;me=b.dataset.me;try{localStorage.setItem("cdc_me",me)}catch(er){}$("whoBox").hidden=true;close();render()});
 function start(s){
   store=s;
+  if(!me)askWho();
   const t=setTimeout(()=>{$("balText").textContent="Connessione lenta…"},10000);
   store.watchDoc("config/app",d=>{if(d&&d.nameA)names={a:d.nameA,b:d.nameB};render()});
   store.watch("viaggi",l=>{viaggi=l;render()});
@@ -209,6 +226,7 @@ function netOf(list){return list.reduce((n,e)=>n+(e.payer==="a"?1:-1)*(e.owed||0
 function balSentence(n){
   if(Math.abs(n)<1)return{t:"Siete pari",s:"Nessuno deve niente a nessuno."};
   const debtor=n>0?"b":"a";
+  if(me)return{t:debtor===me?`Devi <span class="amt">${eur(Math.abs(n))}</span> a ${esc(nm(other(me)))}`:`${esc(nm(other(me)))} ti deve <span class="amt">${eur(Math.abs(n))}</span>`,s:"Saldo netto di tutte le spese e i rimborsi.",debtor};
   return{t:`${esc(nm(debtor))} deve <span class="amt">${eur(Math.abs(n))}</span> a ${esc(nm(other(debtor)))}`,s:"Saldo netto di tutte le spese e i rimborsi.",debtor}
 }
 
@@ -293,7 +311,7 @@ sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
 
 let F={};
 function expenseForm(e,opts={}){
-  F=e?{...e}:{type:opts.type||"spesa",payer:"a",date:today(),macro:tripFocus?"viaggi":"generale",sub:null,tripId:tripFocus||(viaggi[0]&&viaggi[0].id)||"",split:"meta",amount:opts.amount||0};
+  F=e?{...e}:{type:opts.type||"spesa",payer:me||"a",date:today(),macro:tripFocus?"viaggi":"generale",sub:null,tripId:tripFocus||(viaggi[0]&&viaggi[0].id)||"",split:"meta",amount:opts.amount||0};
   if(e&&e.type!=="rimborso")F.split=e.owed*2===e.amount?"meta":e.owed===e.amount?"tutto":"su";
   if(!F.sub)F.sub=CATS[F.macro][0];
   drawForm(e);
@@ -370,12 +388,13 @@ panel.addEventListener("click",async ev=>{
     try{await store.setDoc("config/app",{nameA:a,nameB:bb});names={a,b:bb};close();render()}catch(e){$("fErr").textContent="Non riuscito: "+(e.message||e.code)}
   }
 });
+panel.addEventListener("click",e=>{if(e.target.id==="sWho")askWho()});
 panel.addEventListener("click",async e=>{if(e.target.id==="sOut"){await sb.auth.signOut();location.reload()}});
 panel.addEventListener("change",e=>{if(e.target.id==="fTrip"){const n=$("fTripNew");if(n)n.hidden=e.target.value!=="__new"}});
 
 $("fab").onclick=()=>expenseForm(null);
 $("btnSettle").onclick=()=>{const n=netOf(spese);expenseForm(null,{type:"rimborso",amount:Math.abs(n)});F.payer=n>0?"b":"a";drawForm(null)};
-$("btnSettings").onclick=()=>open(`<h2>I vostri nomi</h2><label class="f" for="sA">Persona blu</label><input id="sA" value="${esc(names.a)}"><label class="f" for="sB">Persona corallo</label><input id="sB" value="${esc(names.b)}"><div class="err" id="fErr"></div><div class="actions"><button class="btn ghost" id="fCancel">Annulla</button><button class="btn" id="sSave">Salva</button></div>${sb?`<button class="btn ghost" id="sOut" style="width:100%;margin-top:14px">Esci dall'account</button>`:""}`);
+$("btnSettings").onclick=()=>open(`<h2>I vostri nomi</h2><label class="f" for="sA">Persona azzurra</label><input id="sA" value="${esc(names.a)}"><label class="f" for="sB">Persona oro</label><input id="sB" value="${esc(names.b)}"><div class="err" id="fErr"></div><div class="actions"><button class="btn ghost" id="fCancel">Annulla</button><button class="btn" id="sSave">Salva</button></div><button class="btn ghost" id="sWho" style="width:100%;margin-top:14px">Cambia persona${me?" (ora sei "+esc(nm(me))+")":""}</button>${sb?`<button class="btn ghost" id="sOut" style="width:100%;margin-top:14px">Esci dall'account</button>`:""}`);
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;tripFocus=null;render()};
 $("view").addEventListener("click",async e=>{
   const f=e.target.closest("[data-f]");if(f){filter=f.dataset.f;return render()}

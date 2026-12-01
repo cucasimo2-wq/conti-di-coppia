@@ -14,7 +14,7 @@ il sito è ospitato gratis da GitHub Pages e i dati stanno in un database Supaba
 1. Crea un account gratuito su https://supabase.com e poi **New project** (scegli una regione europea, es. Frankfurt). Annota la password del database da qualche parte, ma all'app non serve.
 2. Apri **SQL Editor > New query**, incolla tutto il file `supabase.sql` e premi **Run**.
 3. Vai su **Authentication > Sign In / Providers** e disattiva **Allow new users to sign up**: così nessun altro può registrarsi.
-4. Vai su **Authentication > Users > Add user > Create new user** e crea due utenti (tu e la tua ragazza) con email e password. Spunta "Auto Confirm User".
+4. Vai su **Authentication > Users > Add user > Create new user** e crea **un solo utente** di coppia con email e password (le userete entrambi). Spunta "Auto Confirm User".
 5. Vai su **Project Settings > API** (o **Data API**) e copia **Project URL** e la chiave **anon public**. Inseriscile in `config.js`.
 
 ### 2. Sito (GitHub Pages)
@@ -25,7 +25,7 @@ il sito è ospitato gratis da GitHub Pages e i dati stanno in un database Supaba
 ### 3. Sul telefono
 - **iPhone (Safari)**: apri il link, tasto Condividi, **Aggiungi alla schermata Home**.
 - **Android (Chrome)**: apri il link, menu, **Installa app** (o Aggiungi a schermata Home).
-- Entra con la tua email e password. Al primo accesso, tocca **Nomi** per impostare i vostri nomi.
+- Entra con l'email e la password di coppia. Poi l'app chiede **Chi sei?**: tocca il tuo nome, lo ricorda su quel telefono (si cambia da **Nomi**).
 
 ## Costi
 Tutto gratuito. Nota: Supabase mette in pausa i progetti gratuiti dopo una settimana senza nessun uso;
