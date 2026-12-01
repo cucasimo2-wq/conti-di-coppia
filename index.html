@@ -63,6 +63,10 @@ body{color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:c
 .empty{padding:40px 8px;text-align:center;color:var(--mute)}
 .empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px;font-weight:900}
 .card{border-radius:22px;padding:16px 18px;margin:10px 0;cursor:pointer;background:var(--card)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-h .chip{padding:5px 12px;font-size:13px}
+.btn.danger{background:#ff8a7a;color:#13151b}
+.stackBtns{display:grid;gap:10px;margin-top:18px}
 .card h3{margin:0 0 4px;font-size:20px;font-weight:900}
 .card .kv{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px}
 .bars .br{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
@@ -144,6 +148,7 @@ input.big{font-size:32px;font-weight:900;padding:10px 14px}
 {
 const CATS={generale:["Ristoranti","Svago","Trasporti","Regali","Altro"],viaggi:["Cibo","Trasporti","Alloggio","Altro"]};
 const MACRO={generale:"Generale",viaggi:"Viaggi"};
+const CATCOL={generale:["#5fd49a","#c792ea","#4dd0e1","#ff8a7a","#9aa3b5"],viaggi:["#ff9f6b","#4dd0e1","#c792ea","#9aa3b5"]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur=c=>(c/100).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
@@ -279,7 +284,7 @@ function viewViaggi(){
     const tot=l.reduce((s,e)=>s+e.amount,0);
     const by=CATS.viaggi.map(c=>[c,l.filter(e=>e.sub===c).reduce((s,e)=>s+e.amount,0)]).filter(x=>x[1]);
     const n=netOf(l);
-    h+=`<div class="card" data-trip="${esc(v.id)}"><h3>${esc(v.name)}</h3>
+    h+=`<div class="card" data-trip="${esc(v.id)}"><div class="card-h"><h3>${esc(v.name)}</h3><button class="chip" data-edit-trip="${esc(v.id)}">Modifica</button></div>
       <div class="kv"><span>${l.length} spese</span><b style="color:var(--ink)">${eur(tot)}</b></div>
       <div class="kv"><span>${by.map(([c,a])=>esc(c)+" "+eur(a)).join(" · ")||"—"}</span></div>
       <div class="kv"><span>Solo questo viaggio</span><span>${Math.abs(n)<1?"pari":esc(nm(n>0?"b":"a"))+" deve "+eur(Math.abs(n))}</span></div></div>`
@@ -296,7 +301,7 @@ function viewCat(){
   for(const mk of ["generale","viaggi"]){
     const rows=CATS[mk].map(c=>[c,l.filter(e=>e.macro===mk&&e.sub===c).reduce((s,e)=>s+e.amount,0)]);
     const tot=rows.reduce((s,r)=>s+r[1],0),max=Math.max(1,...rows.map(r=>r[1]));
-    h+=`<div class="month"><span style="color:var(--ink);font-size:18px">${MACRO[mk]}</span><span style="color:var(--ink);font-size:18px">${eur(tot)}</span></div><div class="bars">${rows.map(([c,a])=>`<div class="br"><span>${esc(c)}</span><span class="tr"><i style="width:${a/max*100}%;${mk==="viaggi"?"background:var(--b)":""}"></i></span><span class="v">${eur(a)}</span></div>`).join("")}</div>`;
+    h+=`<div class="month"><span style="color:var(--ink);font-size:18px">${MACRO[mk]}</span><span style="color:var(--ink);font-size:18px">${eur(tot)}</span></div><div class="bars">${rows.map(([c,a])=>`<div class="br"><span>${esc(c)}</span><span class="tr"><i style="width:${a/max*100}%;background:${CATCOL[mk][CATS[mk].indexOf(c)]}"></i></span><span class="v">${eur(a)}</span></div>`).join("")}</div>`;
   }
   const pa=l.filter(e=>e.payer==="a").reduce((s,e)=>s+e.amount,0),pb=l.filter(e=>e.payer==="b").reduce((s,e)=>s+e.amount,0);
   h+=`<div class="month"><span>Chi ha pagato</span></div><div class="bars"><div class="br"><span>${esc(nm("a"))}</span><span class="tr"><i style="width:${pa/Math.max(1,pa,pb)*100}%"></i></span><span class="v">${eur(pa)}</span></div><div class="br"><span>${esc(nm("b"))}</span><span class="tr"><i style="width:${pb/Math.max(1,pa,pb)*100}%;background:var(--b)"></i></span><span class="v">${eur(pb)}</span></div></div>`;
@@ -305,7 +310,7 @@ function viewCat(){
 
 /* ---- forms ---- */
 const sheet=$("sheet"),panel=$("panel");
-function open(html){panel.innerHTML=html;sheet.hidden=false;document.body.style.overflow="hidden"}
+function open(html){panel.dataset.trip="";panel.innerHTML=html;sheet.hidden=false;document.body.style.overflow="hidden"}
 function close(){sheet.hidden=true;document.body.style.overflow=""}
 sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
 
@@ -400,10 +405,37 @@ $("view").addEventListener("click",async e=>{
   const f=e.target.closest("[data-f]");if(f){filter=f.dataset.f;return render()}
   if(e.target.id==="clearTrip"){tripFocus=null;return render()}
   if(e.target.id==="newTrip"){return open(`<h2>Nuovo viaggio</h2><label class="f" for="tName">Nome</label><input id="tName" placeholder="Es. Parigi 2026"><div class="err" id="fErr"></div><div class="actions"><button class="btn ghost" id="fCancel">Annulla</button><button class="btn" id="tSave">Crea</button></div>`)}
+  const ed=e.target.closest("[data-edit-trip]");if(ed){return tripSheet(ed.dataset.editTrip)}
   const c=e.target.closest("[data-trip]");if(c){tripFocus=c.dataset.trip;tab="spese";return render()}
   const r=e.target.closest(".row");if(r){const x=spese.find(s=>s.id===r.dataset.id);if(x)expenseForm(x)}
 });
 $("view").addEventListener("change",e=>{if(e.target.id==="catMonth"){catMonth=e.target.value;render()}});
+function tripSheet(id,step){
+  const v=viaggi.find(x=>x.id===id);if(!v)return;
+  const l=spese.filter(e=>e.tripId===id);
+  const tot=l.reduce((s,e)=>s+e.amount,0);
+  let h=`<h2>Modifica viaggio</h2><label class="f" for="tRen">Nome</label><input id="tRen" maxlength="60" value="${esc(v.name)}"><div class="err" id="fErr"></div><div class="actions"><button class="btn ghost" id="fCancel">Annulla</button><button class="btn" id="tRenSave">Salva</button></div>`;
+  if(step!=="del")h+=`<div class="stackBtns"><button class="btn ghost" id="tDelAsk" style="color:#ff8a7a">Elimina viaggio</button></div>`;
+  else if(!l.length)h+=`<p class="hint" style="margin-top:18px">Il viaggio non ha spese. Vuoi eliminarlo?</p><div class="stackBtns"><button class="btn danger" id="tDelAll">Sì, elimina il viaggio</button></div>`;
+  else h+=`<p class="hint" style="margin-top:18px">Questo viaggio ha ${l.length} ${l.length===1?"spesa":"spese"} per ${eur(tot)}. Cosa ne faccio?</p><div class="stackBtns"><button class="btn ghost" id="tDelMove">Tieni le spese, spostale in Generale &gt; Altro</button><button class="btn danger" id="tDelAll">Elimina viaggio e le sue spese</button></div><p class="hint">Se elimini le spese, il saldo cambia di conseguenza. Non si può annullare.</p>`;
+  open(h);panel.dataset.trip=id;
+}
+panel.addEventListener("click",async e=>{
+  const id=panel.dataset.trip;const t=e.target.id;
+  if(!id||!["tRenSave","tDelAsk","tDelAll","tDelMove"].includes(t))return;
+  const v=viaggi.find(x=>x.id===id);if(!v)return close();
+  const err=m=>{const x=$("fErr");if(x)x.textContent="Non riuscito: "+m};
+  try{
+    if(t==="tRenSave"){const n=$("tRen").value.trim().slice(0,60);if(!n)return $("fErr").textContent="Scrivi un nome.";await store.put("viaggi",id,{...v,id:undefined,name:n});return close()}
+    if(t==="tDelAsk")return tripSheet(id,"del");
+    e.target.disabled=true;
+    const l=spese.filter(x=>x.tripId===id);
+    for(const x of l){const d={...x};delete d.id;if(t==="tDelAll")await store.del("spese",x.id);else await store.put("spese",x.id,{...d,macro:"generale",sub:"Altro",tripId:null,desc:(d.desc||d.sub||"")+" ("+v.name+")"})}
+    await store.del("viaggi",id);
+    if(tripFocus===id)tripFocus=null;
+    panel.dataset.trip="";close();render();
+  }catch(er){e.target.disabled=false;err(er.message||er.code)}
+});
 panel.addEventListener("click",async e=>{if(e.target.id!=="tSave")return;const v=$("tName").value.trim().slice(0,60);if(!v)return $("fErr").textContent="Scrivi un nome.";try{await store.add("viaggi",{name:v,ts:Date.now()});close()}catch(er){$("fErr").textContent="Non riuscito: "+(er.message||er.code)}});
 render();
 if("serviceWorker" in navigator){let rl=false;const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!rl){rl=true;location.reload()}})}
