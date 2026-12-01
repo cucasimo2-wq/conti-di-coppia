@@ -406,7 +406,8 @@ $("view").addEventListener("click",async e=>{
 $("view").addEventListener("change",e=>{if(e.target.id==="catMonth"){catMonth=e.target.value;render()}});
 panel.addEventListener("click",async e=>{if(e.target.id!=="tSave")return;const v=$("tName").value.trim().slice(0,60);if(!v)return $("fErr").textContent="Scrivi un nome.";try{await store.add("viaggi",{name:v,ts:Date.now()});close()}catch(er){$("fErr").textContent="Non riuscito: "+(er.message||er.code)}});
 render();
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator){let rl=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!rl&&navigator.serviceWorker.controller){rl=true;location.reload()}})}
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}));
 }
 </script>
 </body></html>
